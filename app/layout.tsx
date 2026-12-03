@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Yearbook — Every year leaves a story",
   description: "Your memories, milestones and moments, turned into a story worth sharing.",
   applicationName: "Yearbook",
+  icons: { icon: "/favicon.svg" },
   appleWebApp: { capable: true, title: "Yearbook", statusBarStyle: "default" },
 };
 
