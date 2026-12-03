@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { LockKeyhole, LogOut, RefreshCw, Search, Trash2 } from "lucide-react";
 
 type Submission = {
@@ -48,7 +49,7 @@ export default function AdminPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const login = async (event: React.FormEvent) => {
+  const login = async (event: FormEvent) => {
     event.preventDefault();
     setLoading(true); setError("");
     try {
