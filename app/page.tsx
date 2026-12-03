@@ -43,6 +43,10 @@ export default function Home() {
   const [saved,setSaved] = useState(false);
   const [exporting,setExporting] = useState(false);
   const [aiConsent,setAiConsent] = useState(false);
+  const [analyticsConsent,setAnalyticsConsent] = useState(false);
+  const [analyticsSaving,setAnalyticsSaving] = useState(false);
+  const [analyticsError,setAnalyticsError] = useState("");
+  const [analyticsSavedSource,setAnalyticsSavedSource] = useState("");
   const [aiLoading,setAiLoading] = useState(false);
   const [aiError,setAiError] = useState("");
   const [aiStory,setAiStory] = useState<{title:string;subtitle:string;slides:Slide[]}|null>(null);
@@ -115,6 +119,25 @@ export default function Home() {
       setAiError(error instanceof Error?error.message:"Something went wrong. Your answers are still safe.");
     }finally{
       setAiLoading(false);
+    }
+  };
+  const saveResearchSubmission = async () => {
+    if (!analyticsConsent || analyticsSaving || analyticsSavedSource === storyInput) return;
+    setAnalyticsSaving(true);
+    setAnalyticsError("");
+    try {
+      const response = await fetch("/api/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ consent: true, year, answers, annual, theme }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Your answers could not be saved.");
+      setAnalyticsSavedSource(storyInput);
+    } catch (error) {
+      setAnalyticsError(error instanceof Error ? error.message : "Your answers could not be saved. Your Yearbook is still safe on this device.");
+    } finally {
+      setAnalyticsSaving(false);
     }
   };
   const exportSlide = useCallback(async()=>{
@@ -215,6 +238,9 @@ export default function Home() {
       <div className="panel ai-panel">
         <div><div className="eyebrow">READY WHEN YOU ARE</div><h2 style={{font:"30px var(--serif)",margin:"10px 0"}}>Your {year}, with a story worth reading.</h2><p className="muted small" style={{margin:0}}>Choose the classic local version, or let AI find the threads that connect your year.</p></div>
         <label className="ai-consent" htmlFor="ai-consent"><input id="ai-consent" type="checkbox" checked={aiConsent} onChange={e=>setAiConsent(e.target.checked)}/><span><strong>Use AI storytelling</strong><small>This sends your journal entries to Google Gemini to generate your story. Google may use free-tier submissions to improve its products. Your entries are not saved by Yearbook&apos;s server. <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noreferrer">Read Google&apos;s data-use terms.</a></small></span></label>
+        <label className="ai-consent research-consent" htmlFor="analytics-consent"><input id="analytics-consent" type="checkbox" checked={analyticsConsent} onChange={e=>{setAnalyticsConsent(e.target.checked);setAnalyticsError("");}}/><span><strong>Share my answers with Yearbook</strong><small>Optional. If you agree, your full journal and annual recap will be stored anonymously in the creator&apos;s private Google Sheet so the product can be improved. Your name, email and account details are not collected. This is separate from AI consent. You can still use Yearbook if you leave this unchecked. <a href="https://zamyilton.vercel.app" target="_blank" rel="noreferrer">Contact the creator to request removal.</a></small></span></label>
+        {analyticsConsent && <div className="research-actions"><button className="button secondary" onClick={saveResearchSubmission} disabled={analyticsSaving || analyticsSavedSource === storyInput}>{analyticsSaving ? "Saving privately…" : analyticsSavedSource === storyInput ? "Answers saved ✓" : "Save answers to Yearbook"}</button><span>{analyticsSavedSource === storyInput ? "Your anonymous response is in the private research archive." : "Nothing is uploaded until you press this button."}</span></div>}
+        {analyticsError && <p className="ai-error" role="alert">{analyticsError}</p>}
         {aiError&&<p className="ai-error" role="alert">{aiError}</p>}
         <div className="ai-actions"><button className="button" onClick={generateAiStory} disabled={!aiConsent||aiLoading}>{aiLoading?"Finding your story…":hasCurrentAiStory?"Open saved AI Wrapped":"Generate AI Wrapped"} <Sparkles size={15}/></button><button className="button secondary" onClick={goToStory}>Use classic Wrapped</button></div>
       </div>
