@@ -93,7 +93,8 @@ export default function Home() {
     result.push({kicker:"THE NEXT CHAPTER",title:"Dear future me…",body:sentence(annual.next,"Keep going. There is more story to write."),index:String(result.length+1).padStart(2,"0"),kind:"closing"});
     return result;
   },[answers,annual,year,completedFields,ratings.length,average,highest,lowest]);
-  const hasCurrentAiStory = Boolean(aiStory && aiStorySource === storyInput);
+  const STORY_VERSION = "::narrative-v2";
+  const hasCurrentAiStory = Boolean(aiStory && aiStorySource === storyInput + STORY_VERSION);
   const activeSlides = hasCurrentAiStory && aiStory ? aiStory.slides : slides;
   const goToStory = ()=>{setSlideIndex(0);setAiError("");setScreen("story");};
   const generateAiStory = async()=>{
@@ -107,7 +108,7 @@ export default function Home() {
       if(!response.ok)throw new Error(result.error||"The story generator couldn't finish.");
       if(!result.story||!Array.isArray(result.story.slides))throw new Error("The story generator returned an incomplete result.");
       setAiStory(result.story);
-      setAiStorySource(storyInput);
+      setAiStorySource(storyInput + STORY_VERSION);
       setSlideIndex(0);
       setScreen("story");
     }catch(error){
