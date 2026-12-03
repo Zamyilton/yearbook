@@ -29,7 +29,7 @@ const emptyAnswers = ():Answers => Object.fromEntries(MONTHS.map(m=>[m,EMPTY()])
 const trim = (s:string) => s.trim();
 const sentence = (s:string, fallback:string) => trim(s) || fallback;
 const allText = (data:Answers,key:string) => MONTHS.map(m=>trim(data[m]?.[key]||"")).filter(Boolean);
-const countFilledMonths = (data:Answers) => MONTHS.filter(m=>Object.values(data[m]||EMPTY()).some(v=>trim(v))).length;
+const countFilledMonths = (data:Answers) => MONTHS.filter(m=>QUESTIONS.some(q=>trim(data[m]?.[q.key]||""))||trim(data[m]?.rating||"")).length;
 
 export default function Home() {
   const [screen,setScreen] = useState<"home"|"journal"|"themes"|"story">("home");
@@ -61,7 +61,7 @@ export default function Home() {
   },[answers,year,theme,annual,hydrated]);
   const updateField = (key:string,value:string) => setAnswers(prev=>({...prev,[month]:{...EMPTY(),...prev[month],[key]:value}}));
   const answeredMonths = countFilledMonths(answers);
-  const completedFields = MONTHS.reduce((n,m)=>n+Object.values(answers[m]||EMPTY()).filter(v=>trim(v)).length,0);
+  const completedFields = MONTHS.reduce((n,m)=>n+QUESTIONS.filter(q=>trim(answers[m]?.[q.key]||"")).length+(trim(answers[m]?.rating||"")?1:0),0);
   const totalFields = 12*4;
   const progress = Math.round(completedFields/totalFields*100);
   const ratings = MONTHS.map(m=>Number(answers[m]?.rating||0)).filter(n=>n>0);
