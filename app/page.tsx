@@ -42,13 +42,19 @@ export default function Home() {
   const [hydrated,setHydrated] = useState(false);
   const [saved,setSaved] = useState(false);
   const [exporting,setExporting] = useState(false);
+  const [aiConsent,setAiConsent] = useState(false);
+  const [aiLoading,setAiLoading] = useState(false);
+  const [aiError,setAiError] = useState("");
+  const [aiStory,setAiStory] = useState<{title:string;subtitle:string;slides:Slide[]}|null>(null);
+  const [aiStorySource,setAiStorySource] = useState("");
   const slideRef = useRef<HTMLDivElement>(null);
   const month = MONTHS[monthIndex];
+  const storyInput = useMemo(()=>JSON.stringify({year,answers,annual}),[year,answers,annual]);
 
   useEffect(()=>{
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if(raw){const parsed=JSON.parse(raw);if(parsed.answers)setAnswers({...emptyAnswers(),...parsed.answers});if(parsed.year)setYear(String(parsed.year));if(parsed.theme)setTheme(parsed.theme);if(parsed.annual)setAnnual({...annual,...parsed.annual});}
+      if(raw){const parsed=JSON.parse(raw);if(parsed.answers)setAnswers({...emptyAnswers(),...parsed.answers});if(parsed.year)setYear(String(parsed.year));if(parsed.theme)setTheme(parsed.theme);if(parsed.annual)setAnnual({...annual,...parsed.annual});if(parsed.aiStory)setAiStory(parsed.aiStory);if(parsed.aiStorySource)setAiStorySource(parsed.aiStorySource);}
     } catch {}
     setHydrated(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -56,9 +62,9 @@ export default function Home() {
   useEffect(()=>{
     if(!hydrated)return;
     setSaved(false);
-    const id=window.setTimeout(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify({year,answers,theme,annual}));setSaved(true);}catch{}},350);
+    const id=window.setTimeout(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify({year,answers,theme,annual,aiStory,aiStorySource}));setSaved(true);}catch{}},350);
     return ()=>window.clearTimeout(id);
-  },[answers,year,theme,annual,hydrated]);
+  },[answers,year,theme,annual,aiStory,aiStorySource,hydrated]);
   const updateField = (key:string,value:string) => setAnswers(prev=>({...prev,[month]:{...EMPTY(),...prev[month],[key]:value}}));
   const answeredMonths = countFilledMonths(answers);
   const completedFields = MONTHS.reduce((n,m)=>n+QUESTIONS.filter(q=>trim(answers[m]?.[q.key]||"")).length+(trim(answers[m]?.rating||"")?1:0),0);
@@ -87,7 +93,29 @@ export default function Home() {
     result.push({kicker:"THE NEXT CHAPTER",title:"Dear future me…",body:sentence(annual.next,"Keep going. There is more story to write."),index:String(result.length+1).padStart(2,"0"),kind:"closing"});
     return result;
   },[answers,annual,year,completedFields,ratings.length,average,highest,lowest]);
-  const goToStory = ()=>{setSlideIndex(0);setScreen("story");};
+  const hasCurrentAiStory = Boolean(aiStory && aiStorySource === storyInput);
+  const activeSlides = hasCurrentAiStory && aiStory ? aiStory.slides : slides;
+  const goToStory = ()=>{setSlideIndex(0);setAiError("");setScreen("story");};
+  const generateAiStory = async()=>{
+    if(!aiConsent || aiLoading)return;
+    if(hasCurrentAiStory){goToStory();return;}
+    setAiLoading(true);
+    setAiError("");
+    try{
+      const response=await fetch("/api/yearbook",{method:"POST",headers:{"Content-Type":"application/json"},body:storyInput});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||"The story generator couldn't finish.");
+      if(!result.story||!Array.isArray(result.story.slides))throw new Error("The story generator returned an incomplete result.");
+      setAiStory(result.story);
+      setAiStorySource(storyInput);
+      setSlideIndex(0);
+      setScreen("story");
+    }catch(error){
+      setAiError(error instanceof Error?error.message:"Something went wrong. Your answers are still safe.");
+    }finally{
+      setAiLoading(false);
+    }
+  };
   const exportSlide = useCallback(async()=>{
     if(!slideRef.current)return;
     setExporting(true);
@@ -101,7 +129,7 @@ export default function Home() {
     setExporting(true);
     try{
       const pdf=new jsPDF({orientation:"portrait",unit:"mm",format:[101.25,180]});
-      for(let i=0;i<slides.length;i++){
+      for(let i=0;i<activeSlides.length;i++){
         setSlideIndex(i);
         await new Promise(r=>setTimeout(r,120));
         const node=document.querySelector("[data-export-slide]") as HTMLElement|null;
@@ -113,7 +141,7 @@ export default function Home() {
       pdf.save("yearbook-"+year+".pdf");
     }catch(e){console.error(e);alert("PDF export failed. Please try again.");}
     finally{setExporting(false);}
-  },[slides,year]);
+  },[activeSlides,year]);
   const themeStyle=THEMES[theme];
   const reset=()=>{if(confirm("Clear this Yearbook from this browser? This cannot be undone.")){localStorage.removeItem(STORAGE_KEY);setAnswers(emptyAnswers());setAnnual({reflection:"",proud:"",surprise:"",next:"",rating:""});setYear(String(new Date().getFullYear()));setTheme("noir");setScreen("home");}};
   const downloadBackup=()=>{const blob=new Blob([JSON.stringify({year,answers,annual,theme},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="yearbook-"+year+"-backup.json";a.click();URL.revokeObjectURL(url);};
@@ -128,7 +156,7 @@ export default function Home() {
     {screen==="home"&&<><section className="hero">
       <div><div className="eyebrow">A PERSONAL YEAR IN REVIEW</div><h1>Every year<br/>leaves <em>a story.</em></h1><p className="hero-copy">The people, plans, plot twists and little moments that made your year yours. Gather them here, then turn them into something worth keeping.</p>
         <div style={{display:"flex",gap:10,flexWrap:"wrap"}}><button className="button" onClick={()=>setScreen("journal")}>Create my Yearbook <ArrowUpRight size={16}/></button><button className="button secondary" onClick={()=>setScreen("themes")}>Explore themes</button></div>
-        <div className="hero-foot">NO ACCOUNT · NO AI · NO CLOUD · JUST YOUR STORY</div>
+        <div className="hero-foot">NO ACCOUNT · OPTIONAL AI · LOCAL BY DEFAULT</div>
       </div>
       <div className="hero-art" aria-label="Yearbook story cover preview"><div className="poster-shadow"/><div className="poster"><div className="poster-kicker">A YEAR WORTH REMEMBERING</div><div className="poster-title">The year<br/>I became <span>more.</span></div><div className="poster-orbit"/><div className="poster-bottom"><span>YOUR YEARBOOK</span><span>VOL. {year}</span></div></div></div>
     </section>
@@ -183,13 +211,18 @@ export default function Home() {
 
     {screen==="themes"&&<div className="app-wrap"><div className="app-head"><div><div className="eyebrow">MAKE IT FEEL LIKE YOUR YEAR</div><h1>Choose your atmosphere.</h1><p className="muted small">Your words stay the same. The world around them changes.</p></div><button className="button secondary" onClick={()=>setScreen("journal")}><ArrowLeft size={15}/> Back to journal</button></div>
       <div className="theme-picker">{(Object.keys(THEMES) as Theme[]).map(t=><button key={t} className={"theme-option "+(theme===t?"selected":"")} onClick={()=>setTheme(t)}><div className="theme-swatch" style={{background:THEMES[t].swatch}}/><strong>{THEMES[t].name}</strong><span>{t==="noir"?"Dark and considered":t==="solace"?"Warm and reflective":t==="cosmos"?"Dreamlike and bold":t==="bloom"?"Soft and expressive":t==="evergreen"?"Grounded and natural":"Sharp and timeless"}</span></button>)}</div>
-      <div className="panel" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:18,flexWrap:"wrap"}}><div><div className="eyebrow">READY WHEN YOU ARE</div><h2 style={{font:"30px var(--serif)",margin:"10px 0"}}>Your {year}, in your own words.</h2><p className="muted small" style={{margin:0}}>We&apos;ll turn your entries into a set of story slides. Nothing gets sent anywhere.</p></div><button className="button" onClick={goToStory}>Generate my Yearbook <Sparkles size={15}/></button></div>
+      <div className="panel ai-panel">
+        <div><div className="eyebrow">READY WHEN YOU ARE</div><h2 style={{font:"30px var(--serif)",margin:"10px 0"}}>Your {year}, with a story worth reading.</h2><p className="muted small" style={{margin:0}}>Choose the classic local version, or let AI find the threads that connect your year.</p></div>
+        <label className="ai-consent" htmlFor="ai-consent"><input id="ai-consent" type="checkbox" checked={aiConsent} onChange={e=>setAiConsent(e.target.checked)}/><span><strong>Use AI storytelling</strong><small>This sends your journal entries to Google Gemini to generate your story. Google may use free-tier submissions to improve its products. Your entries are not saved by Yearbook&apos;s server. <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noreferrer">Read Google&apos;s data-use terms.</a></small></span></label>
+        {aiError&&<p className="ai-error" role="alert">{aiError}</p>}
+        <div className="ai-actions"><button className="button" onClick={generateAiStory} disabled={!aiConsent||aiLoading}>{aiLoading?"Finding your story…":hasCurrentAiStory?"Open saved AI Wrapped":"Generate AI Wrapped"} <Sparkles size={15}/></button><button className="button secondary" onClick={goToStory}>Use classic Wrapped</button></div>
+      </div>
     </div>}
 
-    {screen==="story"&&<div className="story-shell"><div className="story-toolbar"><div><div className="eyebrow">YOUR YEAR, REFRAMED</div><h1 style={{font:"36px var(--serif)",margin:"9px 0"}}>{year}. The story so far.</h1><p className="muted small" style={{margin:0}}>A little proof that you were here.</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="button secondary" onClick={()=>setScreen("themes")}><RotateCcw size={14}/> Edit theme</button><button className="button secondary" onClick={()=>setScreen("journal")}><ArrowLeft size={14}/> Edit answers</button></div></div>
-      <div className="story-layout"><div><div className="slide-stage"><div ref={slideRef} data-export-slide className="story-slide" style={{background:themeStyle.bg,color:themeStyle.fg}}><div className="slide-decoration" style={{color:themeStyle.accent}}/><div className="slide-content"><div className="slide-kicker" style={{color:themeStyle.accent}}>{slides[slideIndex]?.kicker}</div><h2 className="slide-title">{slides[slideIndex]?.title}</h2><p className="slide-body" style={{color:themeStyle.muted}}>{slides[slideIndex]?.body}</p></div><div className="slide-index" style={{color:themeStyle.muted}}>YEARBOOK · {year} <span style={{float:"right"}}>{slides[slideIndex]?.index} / {String(slides.length).padStart(2,"0")}</span></div></div></div>
-        <div className="slide-nav"><button className="icon-button" aria-label="Previous slide" onClick={()=>setSlideIndex(i=>Math.max(0,i-1))} disabled={slideIndex===0}><ChevronLeft size={17}/></button><div className="slide-dots">{slides.map((s,i)=><button key={s.kind} className={"slide-dot "+(i===slideIndex?"active":"")} aria-label={"Go to slide "+(i+1)} onClick={()=>setSlideIndex(i)}/>)}</div><button className="icon-button" aria-label="Next slide" onClick={()=>setSlideIndex(i=>Math.min(slides.length-1,i+1))} disabled={slideIndex===slides.length-1}><ChevronRight size={17}/></button></div>
-      </div><aside className="story-side"><div className="eyebrow">YOUR STORY</div><h3>{slides.length} slides. One year.</h3><p>Every slide is yours to keep. Download one at a time, or take the complete story with you.</p><div className="slide-list">{slides.map((s,i)=><button key={s.kind} className={i===slideIndex?"active":""} onClick={()=>setSlideIndex(i)}><span>{s.index}</span>{s.kicker}</button>)}</div><button className="button" onClick={exportSlide} disabled={exporting}><ImageIcon size={15}/>{exporting?"Preparing…":"Download this slide"}</button><button className="button secondary" onClick={exportPdf} disabled={exporting}><FileDown size={15}/>{exporting?"Preparing PDF…":"Download full PDF"}</button><button className="button secondary" onClick={downloadBackup}><Download size={15}/> Download data backup</button><p style={{fontSize:10,marginTop:15}}>Your story is generated in this browser. Nothing is uploaded or shared automatically.</p></aside></div>
+    {screen==="story"&&<div className="story-shell"><div className="story-toolbar"><div><div className="eyebrow">YOUR YEAR, REFRAMED</div><h1 style={{font:"36px var(--serif)",margin:"9px 0"}}>{hasCurrentAiStory&&aiStory?aiStory.title:year+". The story so far."}</h1><p className="muted small" style={{margin:0}}>{hasCurrentAiStory&&aiStory?aiStory.subtitle:"A little proof that you were here."}</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="button secondary" onClick={()=>setScreen("themes")}><RotateCcw size={14}/> Edit theme</button><button className="button secondary" onClick={()=>setScreen("journal")}><ArrowLeft size={14}/> Edit answers</button></div></div>
+      <div className="story-layout"><div><div className="slide-stage"><div ref={slideRef} data-export-slide className="story-slide" style={{background:themeStyle.bg,color:themeStyle.fg}}><div className="slide-decoration" style={{color:themeStyle.accent}}/><div className="slide-content"><div className="slide-kicker" style={{color:themeStyle.accent}}>{activeSlides[slideIndex]?.kicker}</div><h2 className="slide-title">{activeSlides[slideIndex]?.title}</h2><p className="slide-body" style={{color:themeStyle.muted}}>{activeSlides[slideIndex]?.body}</p></div><div className="slide-index" style={{color:themeStyle.muted}}>YEARBOOK · {year} <span style={{float:"right"}}>{activeSlides[slideIndex]?.index} / {String(activeSlides.length).padStart(2,"0")}</span></div></div></div>
+        <div className="slide-nav"><button className="icon-button" aria-label="Previous slide" onClick={()=>setSlideIndex(i=>Math.max(0,i-1))} disabled={slideIndex===0}><ChevronLeft size={17}/></button><div className="slide-dots">{activeSlides.map((s,i)=><button key={s.kind} className={"slide-dot "+(i===slideIndex?"active":"")} aria-label={"Go to slide "+(i+1)} onClick={()=>setSlideIndex(i)}/>)}</div><button className="icon-button" aria-label="Next slide" onClick={()=>setSlideIndex(i=>Math.min(activeSlides.length-1,i+1))} disabled={slideIndex===slides.length-1}><ChevronRight size={17}/></button></div>
+      </div><aside className="story-side"><div className="eyebrow">YOUR STORY</div><h3>{activeSlides.length} slides. One year.</h3><p>{hasCurrentAiStory?"An AI-crafted narrative shaped from your own entries.":"A locally composed version of your year, ready to keep."} Download one at a time, or take the complete story with you.</p><div className="slide-list">{activeSlides.map((s,i)=><button key={s.kind} className={i===slideIndex?"active":""} onClick={()=>setSlideIndex(i)}><span>{s.index}</span>{s.kicker}</button>)}</div><button className="button" onClick={exportSlide} disabled={exporting}><ImageIcon size={15}/>{exporting?"Preparing…":"Download this slide"}</button><button className="button secondary" onClick={exportPdf} disabled={exporting}><FileDown size={15}/>{exporting?"Preparing PDF…":"Download full PDF"}</button><button className="button secondary" onClick={downloadBackup}><Download size={15}/> Download data backup</button><p style={{fontSize:10,marginTop:15}}>Your story is generated in this browser. Nothing is uploaded or shared automatically.</p></aside></div>
     </div>}
   </main>;
 }
