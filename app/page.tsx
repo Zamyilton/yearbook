@@ -145,11 +145,27 @@ export default function Home() {
     <section className="maker-section">
       <div className="maker-inner">
         <div className="maker-intro"><div className="eyebrow">A LITTLE BEYOND THE YEARBOOK</div><h2>Made by an independent creator.</h2><p>If you enjoyed this, here are a few other things I&apos;ve been building. No hard sell. Just a few doors worth opening.</p></div>
-        <div className="maker-links">
-          <a className="maker-link" href="https://ileotaku.com" target="_blank" rel="noreferrer"><span className="maker-type">ANIME COMMUNITY</span><strong>IleOtaku <ArrowUpRight size={15}/></strong><span>A space for anime fans.</span></a>
-          <a className="maker-link" href="https://eternalnexus.app" target="_blank" rel="noreferrer"><span className="maker-type">GAMING & COMMUNITY</span><strong>Eternal Nexus <ArrowUpRight size={15}/></strong><span>Play. Compete. Connect.</span></a>
-          <a className="maker-link" href="https://mindmetric.vercel.app" target="_blank" rel="noreferrer"><span className="maker-type">THINKING & INSIGHT</span><strong>MindMetric <ArrowUpRight size={15}/></strong><span>Explore the way you think.</span></a>
-          <a className="maker-link maker-hire" href="https://zamyilton.vercel.app" target="_blank" rel="noreferrer"><span className="maker-type">WORK WITH THE CREATOR</span><strong>Need a website or digital experience? <ArrowUpRight size={15}/></strong><span>Explore my work and get in touch about a project.</span></a>
+        <div className="maker-showcase">
+          <a className="maker-preview" href="https://ileotaku.com" target="_blank" rel="noreferrer">
+            <div className="maker-preview-screen"><iframe src="https://ileotaku.com" title="IleOtaku live website preview" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerPolicy="strict-origin-when-cross-origin" /></div>
+            <div className="maker-preview-meta"><span><span className="maker-type">ANIME COMMUNITY</span><strong>IleOtaku</strong><small>A space for anime fans.</small></span><ArrowUpRight size={17}/></div>
+          </a>
+          <a className="maker-preview" href="https://eternalnexus.app" target="_blank" rel="noreferrer">
+            <div className="maker-preview-screen"><iframe src="https://eternalnexus.app" title="Eternal Nexus live website preview" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerPolicy="strict-origin-when-cross-origin" /></div>
+            <div className="maker-preview-meta"><span><span className="maker-type">GAMING & COMMUNITY</span><strong>Eternal Nexus</strong><small>Play. Compete. Connect.</small></span><ArrowUpRight size={17}/></div>
+          </a>
+          <a className="maker-preview" href="https://mindmetrics-sand.vercel.app" target="_blank" rel="noreferrer">
+            <div className="maker-preview-screen"><iframe src="https://mindmetrics-sand.vercel.app" title="MindMetrics live website preview" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerPolicy="strict-origin-when-cross-origin" /></div>
+            <div className="maker-preview-meta"><span><span className="maker-type">THINKING & INSIGHT</span><strong>MindMetrics</strong><small>Explore the way you think.</small></span><ArrowUpRight size={17}/></div>
+          </a>
+          <a className="maker-preview" href="https://kin-attraction.vercel.app" target="_blank" rel="noreferrer">
+            <div className="maker-preview-screen"><iframe src="https://kin-attraction.vercel.app" title="Kin Attraction live website preview" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerPolicy="strict-origin-when-cross-origin" /></div>
+            <div className="maker-preview-meta"><span><span className="maker-type">DIGITAL EXPERIENCE</span><strong>Kin Attraction</strong><small>A closer look at the project.</small></span><ArrowUpRight size={17}/></div>
+          </a>
+          <a className="maker-preview maker-preview-hire" href="https://zamyilton.vercel.app" target="_blank" rel="noreferrer">
+            <div className="maker-preview-screen"><iframe src="https://zamyilton.vercel.app" title="Zamyilton portfolio live website preview" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerPolicy="strict-origin-when-cross-origin" /></div>
+            <div className="maker-preview-meta"><span><span className="maker-type">WORK WITH THE CREATOR</span><strong>Need a website or digital experience?</strong><small>Explore my work and get in touch about a project.</small></span><ArrowUpRight size={17}/></div>
+          </a>
         </div>
       </div>
     </section>
