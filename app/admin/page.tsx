@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import Link from "next/link";
 import { LockKeyhole, LogOut, RefreshCw, Search, Trash2 } from "lucide-react";
 
 type Submission = {
@@ -97,7 +98,7 @@ export default function AdminPage() {
     <label htmlFor="admin-password">Admin password</label><input id="admin-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required/>
     {error && <div className="admin-error" role="alert">{error}</div>}
     <button className="button" disabled={loading}>{loading ? "Checking…" : "Unlock dashboard"} <LockKeyhole size={15}/></button>
-    <a href="/" className="admin-back">← Back to Yearbook</a>
+    <Link href="/" className="admin-back">← Back to Yearbook</Link>
   </form></main>;
 
   return <main className="admin-shell">
