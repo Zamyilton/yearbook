@@ -7,14 +7,9 @@ import { jsPDF } from "jspdf";
 
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const QUESTIONS = [
-  { key:"relationships", label:"Relationships", prompt:"The people who shaped this month", placeholder:"Who came into your life, grew closer, drifted away, or made a difference?" },
-  { key:"intentions", label:"Goals & intentions", prompt:"What did you set out to accomplish?", placeholder:"The plans, promises and goals you started this month..." },
-  { key:"achievements", label:"Achievements", prompt:"What did you actually accomplish?", placeholder:"Big or small, what moved forward?" },
-  { key:"experiences", label:"Experiences", prompt:"The things you experienced", placeholder:"Places, events, firsts, adventures and ordinary moments worth keeping..." },
-  { key:"highlights", label:"Highlights", prompt:"Your favourite moment", placeholder:"If you could keep one moment from this month, what would it be?" },
-  { key:"challenges", label:"Challenges", prompt:"What tested you?", placeholder:"What was difficult, uncomfortable or unexpected?" },
-  { key:"lessons", label:"Lessons", prompt:"What did this month teach you?", placeholder:"Something you learned about life, people or yourself..." },
-  { key:"growth", label:"Personal growth", prompt:"How were you different by the end?", placeholder:"A shift in mindset, a new habit, a boundary, a little more courage..." },
+  { key:"highlights", label:"The highlight reel", prompt:"What was the best bit?", placeholder:"A win, a laugh, a random Tuesday that turned legendary..." },
+  { key:"relationships", label:"The cast", prompt:"Who made a cameo?", placeholder:"A person you met, missed, got closer to, or will remember..." },
+  { key:"challenges", label:"The plot twist", prompt:"What caught you off guard?", placeholder:"A surprise, a mess, a lesson, or something you absolutely did not see coming..." },
 ];
 type MonthData = { [key:string]: string; rating:string };
 type Answers = Record<string, MonthData>;
@@ -67,7 +62,7 @@ export default function Home() {
   const updateField = (key:string,value:string) => setAnswers(prev=>({...prev,[month]:{...EMPTY(),...prev[month],[key]:value}}));
   const answeredMonths = countFilledMonths(answers);
   const completedFields = MONTHS.reduce((n,m)=>n+Object.values(answers[m]||EMPTY()).filter(v=>trim(v)).length,0);
-  const totalFields = 12*9;
+  const totalFields = 12*4;
   const progress = Math.round(completedFields/totalFields*100);
   const ratings = MONTHS.map(m=>Number(answers[m]?.rating||0)).filter(n=>n>0);
   const average = ratings.length ? (ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1) : "—";
@@ -172,16 +167,16 @@ export default function Home() {
     <footer className="footer"><span>© YEARBOOK {new Date().getFullYear()}</span><span>MADE FOR THE YEARS THAT MAKE US.</span></footer></>}
 
     {screen==="journal"&&<div className="app-wrap">
-      <div className="app-head"><div><div className="eyebrow">YOUR PERSONAL ARCHIVE</div><h1>Let&apos;s revisit {year}.</h1><p className="muted small">Take it month by month. You can skip around and come back whenever.</p></div><div style={{minWidth:130}}><label className="small muted" htmlFor="year">YEAR</label><input id="year" type="number" min="1900" max="2100" value={year} onChange={e=>setYear(e.target.value)} style={{display:"block",width:110,padding:"9px 10px",marginTop:6,border:"1px solid var(--line)",background:"var(--surface)"}}/></div></div>
+      <div className="app-head"><div><div className="eyebrow">YOUR PERSONAL ARCHIVE</div><h1>Let&apos;s revisit {year}.</h1><p className="muted small">Three tiny prompts. Skip anything. This is a highlight reel, not a tax return.</p></div><div style={{minWidth:130}}><label className="small muted" htmlFor="year">YEAR</label><input id="year" type="number" min="1900" max="2100" value={year} onChange={e=>setYear(e.target.value)} style={{display:"block",width:110,padding:"9px 10px",marginTop:6,border:"1px solid var(--line)",background:"var(--surface)"}}/></div></div>
       <div style={{display:"flex",justifyContent:"space-between",font:"10px var(--mono)",color:"var(--muted)",marginBottom:9}}><span>{answeredMonths} OF 12 MONTHS STARTED</span><span>{progress}% DOCUMENTED</span></div><div className="progress-track"><div className="progress-fill" style={{width:progress+"%"}}/></div>
       <div className="month-grid">{MONTHS.map((m,i)=>{const done=Object.values(answers[m]||EMPTY()).some(v=>trim(v));return <button key={m} className={"month-card "+(done?"done ":"")+(i===monthIndex?"active":"")} onClick={()=>setMonthIndex(i)}><strong>{m}</strong><span>{done?"✓ IN PROGRESS":"＋ ADD MONTH"}</span></button>})}</div>
-      <div className="panel"><div className="panel-top"><div><div className="eyebrow">MONTH {String(monthIndex+1).padStart(2,"0")} / 12</div><h2>{month}</h2><div className="save-note">{hydrated?(saved?"SAVED ON THIS DEVICE":"SAVING…"):"LOADING YOUR JOURNAL"}</div></div><span className="muted small">All fields optional</span></div>
+      <div className="panel"><div className="panel-top"><div><div className="eyebrow">MONTH {String(monthIndex+1).padStart(2,"0")} / 12</div><h2>{month}</h2><div className="save-note">{hydrated?(saved?"SAVED ON THIS DEVICE":"SAVING…"):"LOADING YOUR JOURNAL"}</div></div><span className="muted small">3 quick questions · all optional</span></div>
         {QUESTIONS.map(q=><div className="field" key={q.key}><label htmlFor={q.key}>{q.label}<span className="hint">{q.prompt}</span></label><textarea id={q.key} value={answers[month]?.[q.key]||""} onChange={e=>updateField(q.key,e.target.value)} placeholder={q.placeholder}/></div>)}
-        <div className="field"><label>Rate this month</label><div className="rating-row">{Array.from({length:10},(_,i)=>i+1).map(n=><button key={n} className={"rating "+(answers[month]?.rating===String(n)?"selected":"")} onClick={()=>updateField("rating",String(n))} aria-label={"Rate "+n+" out of 10"}>{n}</button>)}</div></div>
+        <div className="field"><label>Give this month a score <span className="hint">Your gut reaction is enough</span></label><div className="rating-row">{Array.from({length:10},(_,i)=>i+1).map(n=><button key={n} className={"rating "+(answers[month]?.rating===String(n)?"selected":"")} onClick={()=>updateField("rating",String(n))} aria-label={"Rate "+n+" out of 10"}>{n}</button>)}</div></div>
         <div className="form-actions"><button className="button secondary" onClick={()=>setMonthIndex(Math.max(0,monthIndex-1))} disabled={monthIndex===0}><ChevronLeft size={15}/> Previous</button><button className="button" onClick={()=>monthIndex===11?setScreen("themes"):setMonthIndex(monthIndex+1)}>{monthIndex===11?"Choose a theme":"Next month"} <ArrowRight size={15}/></button></div>
       </div>
-      <div className="panel" style={{marginTop:18}}><div className="eyebrow">THE BIG PICTURE</div><h2 style={{font:"26px var(--serif)",margin:"10px 0"}}>Before we wrap it up…</h2><p className="muted small">A few questions about the year as a whole.</p>
-        {[{key:"reflection",label:"Describe your year in a few sentences.",placeholder:"If this year had a story, what would it be?"},{key:"proud",label:"What are you most proud of?",placeholder:"The thing you want to give yourself credit for..."},{key:"surprise",label:"What surprised you most?",placeholder:"Something you didn't see coming..."},{key:"next",label:"A note to your future self",placeholder:"What do you want the next version of you to remember?"}].map(q=><div className="field" key={q.key}><label htmlFor={"annual-"+q.key}>{q.label}</label><textarea id={"annual-"+q.key} value={annual[q.key as keyof typeof annual]} onChange={e=>setAnnual(a=>({...a,[q.key]:e.target.value}))} placeholder={q.placeholder}/></div>)}
+      <div className="panel" style={{marginTop:18}}><div className="eyebrow">THE FINAL RECAP</div><h2 style={{font:"26px var(--serif)",margin:"10px 0"}}>Two things before the credits.</h2><p className="muted small">Keep it short. One-liners are welcome.</p>
+        {[{key:"reflection",label:"Sum up your year in one line.",placeholder:"A year of plot twists, growth, questionable decisions..."},{key:"proud",label:"Your biggest flex?",placeholder:"Give yourself credit. What did you pull off?"}].map(q=><div className="field" key={q.key}><label htmlFor={"annual-"+q.key}>{q.label}</label><textarea id={"annual-"+q.key} rows={2} value={annual[q.key as keyof typeof annual]} onChange={e=>setAnnual(a=>({...a,[q.key]:e.target.value}))} placeholder={q.placeholder}/></div>)}
         <div className="form-actions"><button className="button secondary" onClick={downloadBackup}><Download size={15}/> Save a backup</button><button className="button" onClick={()=>setScreen("themes")}>Continue to themes <ArrowRight size={15}/></button></div>
       </div>
     </div>}
