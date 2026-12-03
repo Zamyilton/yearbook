@@ -142,6 +142,17 @@ export default function Home() {
       <div className="step"><div className="step-number">02</div><div><h3>Make it yours</h3><p>Choose a visual world that matches the way your year felt.</p></div></div>
       <div className="step"><div className="step-number">03</div><div><h3>Take it with you</h3><p>Download your story as individual images or one keepsake PDF.</p></div></div>
     </div></div></section>
+    <section className="maker-section">
+      <div className="maker-inner">
+        <div className="maker-intro"><div className="eyebrow">A LITTLE BEYOND THE YEARBOOK</div><h2>Made by an independent creator.</h2><p>If you enjoyed this, here are a few other things I've been building. No hard sell. Just a few doors worth opening.</p></div>
+        <div className="maker-links">
+          <a className="maker-link" href="https://ileotaku.com" target="_blank" rel="noreferrer"><span className="maker-type">ANIME COMMUNITY</span><strong>IleOtaku <ArrowUpRight size={15}/></strong><span>A space for anime fans.</span></a>
+          <a className="maker-link" href="https://eternalnexus.app" target="_blank" rel="noreferrer"><span className="maker-type">GAMING & COMMUNITY</span><strong>Eternal Nexus <ArrowUpRight size={15}/></strong><span>Play. Compete. Connect.</span></a>
+          <a className="maker-link" href="https://mindmetric.vercel.app" target="_blank" rel="noreferrer"><span className="maker-type">THINKING & INSIGHT</span><strong>MindMetric <ArrowUpRight size={15}/></strong><span>Explore the way you think.</span></a>
+          <a className="maker-link maker-hire" href="https://zamyilton.vercel.app" target="_blank" rel="noreferrer"><span className="maker-type">WORK WITH THE CREATOR</span><strong>Need a website or digital experience? <ArrowUpRight size={15}/></strong><span>Explore my work and get in touch about a project.</span></a>
+        </div>
+      </div>
+    </section>
     <footer className="footer"><span>© YEARBOOK {new Date().getFullYear()}</span><span>MADE FOR THE YEARS THAT MAKE US.</span></footer></>}
 
     {screen==="journal"&&<div className="app-wrap">
